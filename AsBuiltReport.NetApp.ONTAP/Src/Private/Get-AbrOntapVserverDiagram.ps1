@@ -99,12 +99,15 @@ function Get-AbrOntapVserverDiagram {
             }
 
             # Aggregates
+            $AggrNodeMap = @{}
             if ($VserverAggrs) {
                 try {
                     $AggrInfo = @()
+                    $AggrIndex = 0
                     foreach ($Aggr in $VserverAggrs) {
                         $AggrData = Get-NcAggr -Name $Aggr.AggregateName -Controller $Array
                         $AggrInfo += [PSCustomObject][ordered]@{
+                            'NodeName' = "$($VserverNodeName)Aggr$AggrIndex"
                             'Name' = $Aggr.AggregateName
                             'AdditionalInfo' = [PSCustomObject][ordered]@{
                                 'Raid Type' = switch ([string]::IsNullOrEmpty($Aggr.RaidType)) {
@@ -124,26 +127,16 @@ function Get-AbrOntapVserverDiagram {
                                 }
                             }
                         }
+                        $AggrNodeMap[$Aggr.AggregateName] = "$($VserverNodeName)Aggr$AggrIndex"
+                        $AggrIndex++
                     }
 
-                    if ($AggrInfo.Count -eq 1) {
-                        $AggrColumnSize = 1
-                    } elseif ($ColumnSize) {
-                        $AggrColumnSize = $ColumnSize
-                    } else {
-                        $AggrColumnSize = $AggrInfo.Count
-                    }
-
-                    $AggrNodeObj = Add-HtmlNodeTable -Name 'AggrNodeObj' -ImagesObj $Images -inputObject $AggrInfo.Name -Align 'Center' -iconType 'Ontap_Aggregate' -ColumnSize $AggrColumnSize -IconDebug $IconDebug -MultiIcon -AditionalInfo $AggrInfo.AdditionalInfo -SubgraphTableStyle 'dashed,rounded' -TableBorderColor '#71797E' -TableBorder 1 -FontSize 18
-
-                    if ($AggrNodeObj) {
-                        $AggrSubGraphObj = Add-HtmlSubGraph -Name 'AggrSubGraphObj' -ImagesObj $Images -TableArray $AggrNodeObj -Align 'Center' -IconDebug $IconDebug -Label 'Aggregates' -LabelPos 'top' -TableStyle 'dashed,rounded' -TableBorderColor $Edgecolor -TableBorder '1' -ColumnSize 1 -FontSize 18
-
-                        if ($AggrSubGraphObj) {
-                            Node "$($VserverNodeName)Aggrs" @{Label = $AggrSubGraphObj; shape = 'plain'; fillColor = 'transparent'; fontsize = 14 }
-                            Add-NodeEdge -To "$($VserverNodeName)Aggrs" -From $VserverNodeName -EdgeColor $Edgecolor -Arrowhead 'box' -Arrowtail 'box' -EdgeLength 2 -GraphvizAttributes @{style = 'filled' }
-
+                    if ($AggrInfo) {
+                        foreach ($Aggr in $AggrInfo) {
+                            Node $Aggr.NodeName @{Label = Add-NodeIcon -Name $Aggr.Name -AditionalInfo $Aggr.AdditionalInfo -ImagesObj $Images -IconType 'Ontap_Aggregate' -Align 'Center' -IconDebug $IconDebug -FontSize 18; shape = 'plain'; fillColor = 'transparent'; fontsize = 14 }
+                            Add-NodeEdge -From $VserverNodeName -To $Aggr.NodeName -EdgeColor $Edgecolor -Arrowhead 'box' -Arrowtail 'box' -EdgeLength 2 -GraphvizAttributes @{style = 'filled' }
                         }
+                        Rank -Nodes $AggrInfo.NodeName
                     }
                 } catch {
                     Write-PScriboMessage -IsWarning $_.Exception.Message
@@ -151,13 +144,17 @@ function Get-AbrOntapVserverDiagram {
             }
 
             # Volumes
+            $VolumeNodeMap = @{}
             $VserverVolumes = Get-NcVol -VserverContext $Vserver -Controller $Array | Where-Object { $_.JunctionPath -ne '/' -and $_.Name -ne 'vol0' }
             if ($VserverVolumes) {
                 try {
                     $VolInfo = @()
+                    $VolIndex = 0
                     foreach ($Vol in $VserverVolumes) {
                         $VolInfo += [PSCustomObject][ordered]@{
+                            'NodeName' = "$($VserverNodeName)Vol$VolIndex"
                             'Name' = $Vol.Name
+                            'Aggregate' = $Vol.Aggregate
                             'AdditionalInfo' = [PSCustomObject][ordered]@{
                                 'State' = switch ([string]::IsNullOrEmpty($Vol.State)) {
                                     $true { 'Unknown' }
@@ -181,25 +178,64 @@ function Get-AbrOntapVserverDiagram {
                                 }
                             }
                         }
+                        $VolIndex++
                     }
 
-                    if ($VolInfo.Count -eq 1) {
-                        $VolColumnSize = 1
-                    } elseif ($ColumnSize) {
-                        $VolColumnSize = $ColumnSize
-                    } else {
-                        $VolColumnSize = $VolInfo.Count
-                    }
-
-                    $VolNodeObj = Add-HtmlNodeTable -Name 'VolNodeObj' -ImagesObj $Images -inputObject $VolInfo.Name -Align 'Center' -iconType 'Ontap_Volume' -ColumnSize $VolColumnSize -IconDebug $IconDebug -MultiIcon -AditionalInfo $VolInfo.AdditionalInfo -SubgraphTableStyle 'dashed,rounded' -TableBorderColor '#71797E' -TableBorder 1 -FontSize 18
-
-                    if ($VolNodeObj) {
-                        $VolSubGraphObj = Add-HtmlSubGraph -Name 'VolSubGraphObj' -ImagesObj $Images -TableArray $VolNodeObj -Align 'Center' -IconDebug $IconDebug -Label 'Volumes' -LabelPos 'top' -TableStyle 'dashed,rounded' -TableBorderColor $Edgecolor -TableBorder '1' -ColumnSize 1 -FontSize 18
-
-                        if ($VolSubGraphObj) {
-                            Node "$($VserverNodeName)Vols" @{Label = $VolSubGraphObj; shape = 'plain'; fillColor = 'transparent'; fontsize = 14 }
-                            Add-NodeEdge -From $VserverNodeName -To "$($VserverNodeName)Vols" -EdgeColor $Edgecolor -Arrowhead 'box' -Arrowtail 'box' -EdgeLength 2 -GraphvizAttributes @{style = 'filled' }
+                    if ($VolInfo) {
+                        foreach ($Vol in $VolInfo) {
+                            Node $Vol.NodeName @{Label = Add-NodeIcon -Name $Vol.Name -AditionalInfo $Vol.AdditionalInfo -ImagesObj $Images -IconType 'Ontap_Volume' -Align 'Center' -IconDebug $IconDebug -FontSize 18; shape = 'plain'; fillColor = 'transparent'; fontsize = 14 }
+                            $VolumeNodeMap[$Vol.Name] = $Vol.NodeName
+                            if ($Vol.Aggregate -and $AggrNodeMap.ContainsKey($Vol.Aggregate)) {
+                                Add-NodeEdge -From $AggrNodeMap[$Vol.Aggregate] -To $Vol.NodeName -EdgeColor $Edgecolor -Arrowhead 'box' -Arrowtail 'box' -EdgeLength 2 -GraphvizAttributes @{style = 'filled' }
+                            } else {
+                                Write-PScriboMessage -IsWarning "Unable to find aggregate $($Vol.Aggregate) for volume $($Vol.Name)."
+                            }
                         }
+                        Rank -Nodes $VolInfo.NodeName
+                    }
+                } catch {
+                    Write-PScriboMessage -IsWarning $_.Exception.Message
+                }
+            }
+
+            # LUNs
+            if ($VolumeNodeMap.Count -gt 0) {
+                try {
+                    $VserverLuns = Get-NcLun -VserverContext $Vserver -Controller $Array |
+                        Where-Object { $_.Volume -and $VolumeNodeMap.ContainsKey($_.Volume) }
+                    if ($VserverLuns) {
+                        $LunIndex = 0
+                        $LunInfo = @()
+                        foreach ($Lun in $VserverLuns) {
+                            $LunSize = switch ([string]::IsNullOrEmpty($Lun.Size)) {
+                                $true { 'Unknown' }
+                                $false { $Lun.Size | ConvertTo-FormattedNumber -NumberFormatString 0.0 -Type Datasize -ErrorAction SilentlyContinue }
+                                default { 'Unknown' }
+                            }
+                            $LunStatus = switch ([string]$Lun.Online) {
+                                'True' { 'Online' }
+                                'False' { 'Offline' }
+                                default { 'Unknown' }
+                            }
+                            $LunMapped = switch ([string]$Lun.Mapped) {
+                                'True' { 'Yes' }
+                                'False' { 'No' }
+                                default { 'Unknown' }
+                            }
+                            $LunName = ($Lun.Path -split '/')[-1]
+                            $LunInfo += [PSCustomObject][ordered]@{
+                                'NodeName' = "$($VserverNodeName)Lun$LunIndex"
+                                'Volume' = $Lun.Volume
+                                'Label' = "$LunName\nSize: $LunSize\nType: $($Lun.Protocol)\nStatus: $LunStatus\nMapped: $LunMapped"
+                            }
+                            $LunIndex++
+                        }
+
+                        foreach ($Lun in $LunInfo) {
+                            Add-NodeText -Name $Lun.NodeName -Text $Lun.Label -IconDebug $IconDebug -FontSize 14 -NodeObject
+                            Add-NodeEdge -From $VolumeNodeMap[$Lun.Volume] -To $Lun.NodeName -EdgeColor $Edgecolor -Arrowhead 'box' -Arrowtail 'box' -EdgeLength 2 -GraphvizAttributes @{style = 'filled' }
+                        }
+                        Rank -Nodes $LunInfo.NodeName
                     }
                 } catch {
                     Write-PScriboMessage -IsWarning $_.Exception.Message

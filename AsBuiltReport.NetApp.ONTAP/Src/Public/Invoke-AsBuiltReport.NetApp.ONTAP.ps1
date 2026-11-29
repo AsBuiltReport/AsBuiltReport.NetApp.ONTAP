@@ -119,6 +119,10 @@ function Invoke-AsBuiltReport.NetApp.ONTAP {
             'Ontap_Single_Network' = 'ontap_single_switch.png'
             'Ontap_Network_Nic' = 'nic_port.png'
             'Ontap_Volume' = 'FlexVol.png'
+            'Ontap_Lun' = 'lun.png'
+            'Ontap_Igroup' = 'igroup.png'
+            'Ontap_Qtree' = 'qtree.png'
+            'Ontap_Share' = 'smb_share.png'
         }
         $script:ColumnSize = $Options.DiagramColumnSize
 
@@ -518,6 +522,12 @@ function Invoke-AsBuiltReport.NetApp.ONTAP {
                                                         Get-AbrOntapVserverNFSExport -Vserver $SVM
                                                     }
                                                 }
+                                                $VserverNfsDiagram = Get-AbrOntapVserverNfsDiagram -Vserver $SVM
+                                                if ($VserverNfsDiagram) {
+                                                    Export-AbrOntapDiagram -DiagramObject $VserverNfsDiagram `
+                                                        -MainDiagramLabel "$SVM NFS Connectivity Diagram" `
+                                                        -FileName "AsBuiltReport.NetApp.Ontap.Vserver.$SVM.NFS"
+                                                }
                                             }
                                         }
                                         #---------------------------------------------------------------------------------------------#
@@ -557,6 +567,12 @@ function Invoke-AsBuiltReport.NetApp.ONTAP {
                                                     }
                                                     Section -ExcludeFromTOC -Style Heading6 'CIFS Share Configuration' {
                                                         Get-AbrOntapVserverCIFSShareProp -Vserver $SVM
+                                                    }
+                                                    $VserverSmbDiagram = Get-AbrOntapVserverSmbDiagram -Vserver $SVM
+                                                    if ($VserverSmbDiagram) {
+                                                        Export-AbrOntapDiagram -DiagramObject $VserverSmbDiagram `
+                                                            -MainDiagramLabel "$SVM CIFS/SMB Connectivity Diagram" `
+                                                            -FileName "AsBuiltReport.NetApp.Ontap.Vserver.$SVM.CIFS"
                                                     }
                                                 }
                                                 if ($InfoLevel.Vserver -ge 2) {
@@ -609,6 +625,12 @@ function Invoke-AsBuiltReport.NetApp.ONTAP {
                                                         $ISCSIClientInitiators
                                                     }
                                                 }
+                                                $VserverIscsiDiagram = Get-AbrOntapVserverIscsiDiagram -Vserver $SVM
+                                                if ($VserverIscsiDiagram) {
+                                                    Export-AbrOntapDiagram -DiagramObject $VserverIscsiDiagram `
+                                                        -MainDiagramLabel "$SVM iSCSI Connectivity Diagram" `
+                                                        -FileName "AsBuiltReport.NetApp.Ontap.Vserver.$SVM.iSCSI"
+                                                }
                                             }
                                         }
                                         #---------------------------------------------------------------------------------------------#
@@ -624,6 +646,12 @@ function Invoke-AsBuiltReport.NetApp.ONTAP {
                                                 }
                                                 Section -ExcludeFromTOC -Style Heading6 'FCP Interfaces' {
                                                     Get-AbrOntapVserverFcpInterface -Vserver $SVM
+                                                }
+                                                $VserverFcpDiagram = Get-AbrOntapVserverFcpDiagram -Vserver $SVM
+                                                if ($VserverFcpDiagram) {
+                                                    Export-AbrOntapDiagram -DiagramObject $VserverFcpDiagram `
+                                                        -MainDiagramLabel "$SVM FCP Connectivity Diagram" `
+                                                        -FileName "AsBuiltReport.NetApp.Ontap.Vserver.$SVM.FCP"
                                                 }
                                             }
                                         }

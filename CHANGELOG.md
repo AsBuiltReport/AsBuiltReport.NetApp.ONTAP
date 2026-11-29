@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+
+## [0.6.15] - 2026-11-28
+
+### Added
+
+- Add iSCSI, NFS, and SMB diagram generation functions for As Built Report
+  - Vserver iSCSI
+  - Vserver FCP
+  - Vserver NFS
+  - Vserver CIFS
+
+### Changed
+
+- Bump module version to v0.6.15
+- Bump AsBuiltReport.Core module requirement to v1.6.5
+- Bump AsBuiltReport.Diagram module requirement to v1.0.13
+- Bump AsBuiltReport.Chart module requirement to v0.3.5
+
 ## [0.6.14] - 2026-10-26
 
 ### Added

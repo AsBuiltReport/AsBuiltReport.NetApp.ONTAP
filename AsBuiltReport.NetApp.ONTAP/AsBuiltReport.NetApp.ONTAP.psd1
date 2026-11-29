@@ -12,7 +12,7 @@
     RootModule = 'AsBuiltReport.NetApp.ONTAP.psm1'
 
     # Version number of this module.
-    ModuleVersion = '0.6.14'
+    ModuleVersion = '0.6.15'
 
     # Supported PSEditions
     # CompatiblePSEditions = @()
@@ -54,19 +54,19 @@
     RequiredModules = @(
         @{
             ModuleName = 'AsBuiltReport.Core';
-            ModuleVersion = '1.6.4'
+            ModuleVersion = '1.6.5'
         },
         @{
             ModuleName = 'AsBuiltReport.Chart';
-            ModuleVersion = '0.3.4'
+            ModuleVersion = '0.3.5'
         },
         @{
             ModuleName = 'NetApp.ONTAP';
-            ModuleVersion = '9.18.1.2601'
+            ModuleVersion = '9.19.1.2608'
         },
         @{
             ModuleName = 'AsBuiltReport.Diagram';
-            ModuleVersion = '1.0.12'
+            ModuleVersion = '1.0.13'
         }
     )
 
